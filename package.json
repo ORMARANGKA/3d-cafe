@@ -1,5 +1,6 @@
 {
 <<<<<<< HEAD
+<<<<<<< HEAD
     "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",
@@ -18,6 +19,8 @@
         "@laravel/multiplex": "^0.4.1"
     }
 =======
+=======
+>>>>>>> origin/main
   "name": "3d-coffee",
   "version": "0.1.0",
   "private": true,
@@ -42,5 +45,8 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
+<<<<<<< HEAD
 >>>>>>> 6c3b1f458f22ea65cbbba7da85e9508a14dc8bf6
+=======
+>>>>>>> origin/main
 }
