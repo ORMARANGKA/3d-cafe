@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('category_id')->constrained('menu_categories')->cascadeOnDelete();
             $table->string('name');
             $table->text('description')->nullable();
-            $table->decimal('price', 12, 2);
+            $table->decimal('price', 12, 2)->nullable();
             $table->string('photo')->nullable();
             $table->boolean('is_available')->default(true);
             $table->timestamps();
