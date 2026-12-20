@@ -31,11 +31,6 @@ class User extends Authenticatable
         ];
     }
 
-    public function stockLogs(): HasMany
-    {
-        return $this->hasMany(StockLog::class);
-    }
-
     public function vipBookings(): HasMany
     {
         return $this->hasMany(VipBooking::class);
