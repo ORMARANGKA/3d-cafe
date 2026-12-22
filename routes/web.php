@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\AllMenuController;
+use App\Http\Controllers\Admin\MenuCategoryController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +26,12 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'admin'])
     ->group(function () {
+        Route::get('all-menus', [AllMenuController::class, 'index'])
+            ->name('all-menus.index');
+
+        Route::resource('categories', MenuCategoryController::class)
+            ->except(['show', 'create', 'edit']);
+
         Route::resource('menus', MenuController::class)
             ->except(['show']);
     });
