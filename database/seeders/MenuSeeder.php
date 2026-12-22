@@ -18,53 +18,107 @@ class MenuSeeder extends Seeder
         $this->tempeTahuSyncBlocked = false;
         $this->tempeTahuSyncHandled = false;
 
-        $categoryNames = [
-            'BREAKFAST / LUNCH / DINNER',
-            'IKAN / CUMI / UDANG',
-            'AYAM / CHICKEN',
-            'SAYURAN',
-            'SNACK',
-            'COFFEE',
-            'DRINK',
-            'PURE JUICE',
+        $categoryRenames = [
+            'BREAKFAST / LUNCH / DINNER' => 'Makanan Utama',
+            'IKAN / CUMI / UDANG' => 'Seafood',
+            'AYAM / CHICKEN' => 'Olahan Ayam',
+            'SAYURAN' => 'Sayuran & Lauk',
+            'SNACK' => 'Snack',
+            'COFFEE' => 'Coffee & Espresso',
+            'DRINK' => 'Non-Coffee & Drinks',
+            'PURE JUICE' => 'Pure Juice',
         ];
 
         $categories = [];
-        foreach ($categoryNames as $name) {
-            $caseInsensitiveMatches = MenuCategory::whereRaw(
+
+        foreach ($categoryRenames as $oldName => $newName) {
+            $oldMatches = MenuCategory::whereRaw(
                 'LOWER(name) = ?',
-                [strtolower($name)]
+                [strtolower($oldName)]
             )->get();
 
-            if ($caseInsensitiveMatches->count() > 1) {
+            $newMatches = MenuCategory::whereRaw(
+                'LOWER(name) = ?',
+                [strtolower($newName)]
+            )->get();
+
+            if (
+                $oldMatches->count() > 1 ||
+                $newMatches->count() > 1 ||
+                (
+                    $oldMatches->isNotEmpty() &&
+                    $newMatches->isNotEmpty() &&
+                    $oldMatches->first()->id !== $newMatches->first()->id
+                )
+            ) {
                 $this->command?->warn(
-                    "Multiple case-insensitive category records found for '{$name}'; affected menu synchronization stopped."
+                    "Category conflict: '{$oldName}' / '{$newName}'. Synchronization stopped."
                 );
-                $categories[$name] = null;
+
+                $categories[$newName] = null;
                 continue;
             }
 
-            if ($caseInsensitiveMatches->count() === 1) {
-                $category = $caseInsensitiveMatches->first();
-                if ($category->name !== $name) {
-                    $this->command?->warn(
-                        "Category '{$name}' matches a differently capitalized existing category; synchronization stopped for manual review."
-                    );
-                    $categories[$name] = null;
-                    continue;
+            if ($oldMatches->isNotEmpty()) {
+                $category = $oldMatches->first();
+
+                if ($category->name !== $newName) {
+                    $category->name = $newName;
+                    $category->save();
                 }
 
-                $categories[$name] = $category;
+                $categories[$newName] = $category;
                 continue;
             }
 
-            $categories[$name] = MenuCategory::create(['name' => $name]);
+            if ($newMatches->isNotEmpty()) {
+                $categories[$newName] = $newMatches->first();
+                continue;
+            }
+
+            $categories[$newName] = MenuCategory::create([
+                'name' => $newName,
+            ]);
         }
 
         $this->moveTempeTahuToSayuran($categories);
 
+        $this->moveMenuBetweenCategories(
+            $categories, 'Sayuran & Lauk', 'Makanan Utama',
+            'Nasi Soup Ayam Kampung'
+        );
+
+        $this->moveMenuBetweenCategories(
+            $categories, 'Sayuran & Lauk', 'Olahan Ayam',
+            'Soup Ayam'
+        );
+
+        $this->moveMenuBetweenCategories(
+            $categories, 'Olahan Ayam', 'Sayuran & Lauk',
+            'Tempe Tahu Telur'
+        );
+
+        $this->moveMenuBetweenCategories(
+            $categories, 'Coffee & Espresso', 'Non-Coffee & Drinks',
+            'Matcha', ['MATCHA HOT/ICE']
+        );
+
+        $this->moveMenuBetweenCategories(
+            $categories, 'Coffee & Espresso', 'Non-Coffee & Drinks',
+            'Cokelat', ['COKELAT HOT/ICE']
+        );
+
+        $this->moveMenuBetweenCategories(
+            $categories, 'Coffee & Espresso', 'Non-Coffee & Drinks',
+            'Smoothies Regal', ['SMOOTHIESS REGAL']
+        );
+
+        $this->moveMenuBetweenCategories(
+            $categories, 'Coffee & Espresso', 'Non-Coffee & Drinks',
+            'Oreo Blackust', ['OREO BLACK LUST']
+        );
         $menus = [
-            'BREAKFAST / LUNCH / DINNER' => [
+            'Makanan Utama' => [
                 ['Nasi Goreng Telur', 25000],
                 ['Nasi Goreng Sosis', 25000],
                 ['Nasi Goreng Seafood', 35000],
@@ -76,6 +130,7 @@ class MenuSeeder extends Seeder
                 ['Mie Goreng Ayam', 35000],
                 ['Mie Goreng Gila', 40000, [], 'Level 1–10'],
                 ['Nasi Soup Ayam', 38000],
+                ['Nasi Soup Ayam Kampung', 48000],
                 ['Nasi Goreng Lalapan', 35000],
                 ['Nasi Ayam Geprek Cabe Ijo/Merah 3D', 35000],
                 ['Nasi Ayam Bakar 3D', 35000],
@@ -87,33 +142,32 @@ class MenuSeeder extends Seeder
                 ['Nasi Ayam Lalapan (Ayam Kampung)', 45000],
                 ['Nasi Ayam Geprek (Ayam Kampung)', 45000],
             ],
-            'IKAN / CUMI / UDANG' => [
+            'Seafood' => [
                 ['Cumi Goreng Tepung', 25000],
                 ['Cumi Goreng Saus Asam Manis', 35000],
                 ['Udang Goreng Tepung', 25000],
             ],
-            'AYAM / CHICKEN' => [
+            'Olahan Ayam' => [
                 ['Ayam Goreng Lalapan', null, [['Kampung', 40000], ['Biasa', 30000]]],
                 ['Ayam Bakar Lalapan', null, [['Kampung', 40000], ['Biasa', 30000]]],
                 ['Ayam Geprek Cabe Ijo/Merah', null, [['Kampung', 40000], ['Biasa', 30000]]],
                 ['Ayam Goreng Saus Asam Manis', null, [['Kampung', 40000], ['Biasa', 30000]]],
                 ['Ayam Bumbu Kuning Daun Kemangi', null, [['Kampung', 40000], ['Biasa', 30000]]],
                 ['Ayam Rica-rica', null, [['Kampung', 40000], ['Biasa', 30000]]],
+                ['Soup Ayam', 8000],
             ],
-            'SAYURAN' => [
+            'Sayuran & Lauk' => [
                 ['Cah Kangkung', 20000],
                 ['Kangkung Bunga Pepaya', 25000],
                 ['Bunga Pepaya', 25000],
                 ['Capcay', 25000],
-                ['Nasi Soup Ayam Kampung', 48000],
                 ['Soup Sayur', 27000],
-                ['Soup Ayam', 8000],
                 ['Telur Dadar', 8000],
                 ['Telur Mata Sapi', 8000],
                 ['Tempe Tahu', null, [['Goreng Tepung', 20000], ['Tanpa Tepung', 18000]]],
                 ['Tempe Tahu Telur', 20000],
             ],
-            'SNACK' => [
+            'Snack' => [
                 ['Pisang Original', 15000],
                 ['Kentang + Nugget', 25000],
                 ['Kentang + Nugget Sosis', 38000],
@@ -133,7 +187,7 @@ class MenuSeeder extends Seeder
                 ['Dumpling', null, [['Goreng', 20000], ['Kukus', 20000]]],
                 ['Kentang Chicken + Sosis', 45000],
             ],
-            'COFFEE' => [
+            'Coffee & Espresso' => [
                 ['CAFFE LATTE HOT/ICE', null, [['Hot', 25000], ['Ice', 25000]]],
                 ['CAPPUCINO HOT/ICE', null, [['Hot', 25000], ['Ice', 25000]]],
                 ['AMERICANO HOT/ICE', null, [['Hot', 20000], ['Ice', 20000]]],
@@ -142,12 +196,9 @@ class MenuSeeder extends Seeder
                 ['ESPRESSO', 15000],
                 ['KOPI SUSU HOT/ICE', null, [['Hot', null], ['Ice', null]]],
                 ['ICE BLACK ROSE 3D CAFFE', 25000],
-                ['MATCHA HOT/ICE', null, [['Hot', 22000], ['Ice', 22000]]],
-                ['COKELAT HOT/ICE', null, [['Hot', 22000], ['Ice', 22000]]],
-                ['SMOOTHIESS REGAL', 25000],
-                ['OREO BLACK LUST', 25000],
+
             ],
-            'DRINK' => [
+            'Non-Coffee & Drinks' => [
                 ['ICE LYCHEA TEA', 22000],
                 ['ICE LYCHEA MINT TEA', 25000],
                 ['ICE LYCHEA SPRING', 25000],
@@ -158,8 +209,12 @@ class MenuSeeder extends Seeder
                 ['MINT TEA', 20000],
                 ['MINERAL BOTOL', 8000],
                 ['AIR', null, [['Hangat', 2000], ['Ice', 2000]]],
+                ['MATCHA HOT/ICE', null, [['Hot', 22000], ['Ice', 22000]]],
+                ['COKELAT HOT/ICE', null, [['Hot', 22000], ['Ice', 22000]]],
+                ['SMOOTHIESS REGAL', 25000],
+                ['OREO BLACK LUST', 25000],
             ],
-            'PURE JUICE' => [
+            'Pure Juice' => [
                 ['ORANGE', 25000],
                 ['STRAWBERRY', 25000],
                 ['SEMANGKA', 25000],
@@ -171,35 +226,37 @@ class MenuSeeder extends Seeder
         ];
 
         $aliases = [
-            'BREAKFAST / LUNCH / DINNER' => [
+            'Makanan Utama' => [
                 'Nasi Goreng Gila' => ['Nasi Goreng Gila lev 1-10'],
                 'Mie Goreng Gila' => ['Mie Goreng Gila lev 1-10'],
             ],
-            'SNACK' => [
+            'Snack' => [
                 'Kentang + Nugget' => ['Kentang + Nagget'],
                 'Kentang + Nugget Sosis' => ['Kentang + Nagget Sosis'],
+                'Chicken + Kentang + Nagget' => ['Chicken + Kentang + Nugget'],
+                'Nagget Ayam' => ['Nugget Ayam'],
                 'Pisang Ori + Kentang' => ['Pisang Original + Kentang'],
                 'Roti Bakar Stowberry' => ['Roti Bakar Strawberry'],
                 'Dumpling' => ['Dumpling Goreng / Kukus'],
             ],
-            'COFFEE' => [
+            'Coffee & Espresso' => [
                 'CAFFE LATTE HOT/ICE' => ['Caffe Latte'],
                 'CAPPUCINO HOT/ICE' => ['Cappuccino'],
                 'AMERICANO HOT/ICE' => ['Americano'],
+            ],
+            'Non-Coffee & Drinks' => [
                 'MATCHA HOT/ICE' => ['Matcha'],
                 'COKELAT HOT/ICE' => ['Cokelat'],
+                'SMOOTHIESS REGAL' => ['Smoothies Regal'],
                 'OREO BLACK LUST' => ['Oreo Blackust'],
-            ],
-            'DRINK' => [
                 'AIR' => ['AIR HANGAT / ICE'],
             ],
-            'PURE JUICE' => [
+            'Pure Juice' => [
                 'MIX FRUIT (TOMATO-WORTEL-ORANGE)' => ['Mix Fruit (Tomato–Wortel–Orange)'],
                 'MIX FRUIT (TIMUN-ORANGE)' => ['Mix Fruit (Timun–Orange)'],
                 'MIX FRUIT (STRAWBERRY-ORANGE)' => ['Mix Fruit (Strawberry–Orange)'],
             ],
         ];
-
         foreach ($menus as $categoryName => $categoryMenus) {
             if (! isset($categories[$categoryName]) || $categories[$categoryName] === null) {
                 continue;
@@ -268,7 +325,11 @@ class MenuSeeder extends Seeder
                 }
 
                 $menu->name = $name;
-                $menu->price = $price;
+                // Seeder prices are defaults; preserve prices maintained by admin.
+                // NULL means not yet configured; zero remains a valid price.
+                if ($menu->wasRecentlyCreated || $menu->price === null) {
+                    $menu->price = $price;
+                }
 
                 if ($description !== null && in_array($name, ['Nasi Goreng Gila', 'Mie Goreng Gila'], true)) {
                     if (blank($menu->description)) {
@@ -300,7 +361,9 @@ class MenuSeeder extends Seeder
                                 && $canonicalVariants->isEmpty()) {
                                 $existingAlias = $existingAliases->first();
                                 $existingAlias->name = $variantName;
-                                $existingAlias->price = $variant[1];
+                                if ($existingAlias->price === null && $variant[1] !== null) {
+                                    $existingAlias->price = $variant[1];
+                                }
                                 $existingAlias->save();
                             }
 
@@ -320,7 +383,9 @@ class MenuSeeder extends Seeder
                         fn (MenuVariant $existing) => strcasecmp(trim((string) $existing->name), trim($variantName)) === 0
                     );
                     if ($existingVariant) {
-                        $existingVariant->price = $variant[1];
+                        if ($existingVariant->price === null && $variant[1] !== null) {
+                            $existingVariant->price = $variant[1];
+                        }
                         $existingVariant->save();
                     } else {
                         MenuVariant::create([
@@ -346,6 +411,66 @@ class MenuSeeder extends Seeder
         }
     }
 
+    private function moveMenuBetweenCategories(
+        array $categories,
+        string $sourceKey,
+        string $targetKey,
+        string $canonicalName,
+        array $aliases = []
+    ): void {
+        $sourceCategory = $categories[$sourceKey] ?? null;
+        $targetCategory = $categories[$targetKey] ?? null;
+
+        if (! $sourceCategory || ! $targetCategory) {
+            throw new \RuntimeException(
+                "Cannot move '{$canonicalName}': source or target category is unavailable."
+            );
+        }
+
+        $names = array_map(
+            fn (string $name) => mb_strtolower(trim($name)),
+            array_merge([$canonicalName], $aliases)
+        );
+
+        $candidates = Menu::query()->get()->filter(
+            fn (Menu $menu) => in_array(
+                mb_strtolower(trim((string) $menu->name)),
+                $names,
+                true
+            )
+        )->unique('id');
+
+        if ($candidates->count() > 1) {
+            throw new \RuntimeException(
+                "Multiple candidates found for '{$canonicalName}'. Synchronization stopped."
+            );
+        }
+
+        if ($candidates->isEmpty()) {
+            return;
+        }
+
+        $menu = $candidates->first();
+
+        if ($menu->category_id === $targetCategory->id) {
+            return;
+        }
+
+        if ($menu->category_id !== $sourceCategory->id) {
+            throw new \RuntimeException(
+                "Unexpected category for '{$canonicalName}'. Synchronization stopped."
+            );
+        }
+
+        DB::transaction(function () use ($menu, $targetCategory) {
+            $menu->category_id = $targetCategory->id;
+            $menu->save();
+        });
+
+        $this->command?->info(
+            "Moved '{$menu->name}' to '{$targetCategory->name}'."
+        );
+    }
     private function findOrCreateMenu(MenuCategory $category, string $name, array $aliases): ?Menu
     {
         $equivalentNames = array_map('trim', array_merge([trim($name)], $aliases[$name] ?? []));
@@ -382,7 +507,7 @@ class MenuSeeder extends Seeder
         $oldName = 'Tempe Tahu Goreng Tepung / Tanpa Tepung';
         $name = 'Tempe Tahu';
 
-        if (! isset($categories['AYAM / CHICKEN']) || ! isset($categories['SAYURAN'])) {
+        if (! isset($categories['Olahan Ayam']) || ! isset($categories['Sayuran & Lauk'])) {
             $this->tempeTahuSyncBlocked = true;
             $this->command?->warn(
                 "Tempe Tahu synchronization stopped because its source or target category is ambiguous."
@@ -390,8 +515,8 @@ class MenuSeeder extends Seeder
             return;
         }
 
-        $sourceCategory = $categories['AYAM / CHICKEN'];
-        $targetCategory = $categories['SAYURAN'];
+        $sourceCategory = $categories['Olahan Ayam'];
+        $targetCategory = $categories['Sayuran & Lauk'];
 
         $sourceMenus = Menu::where('category_id', $sourceCategory->id)->get()->filter(
             fn (Menu $menu) => strcasecmp(trim((string) $menu->name), trim($oldName)) === 0
@@ -487,7 +612,6 @@ class MenuSeeder extends Seeder
         DB::transaction(function () use ($menu, $category, $name) {
             $menu->category_id = $category->id;
             $menu->name = $name;
-            $menu->price = null;
             $menu->save();
 
             $variants = $menu->variants()->get();
@@ -500,11 +624,15 @@ class MenuSeeder extends Seeder
 
             if ($alias) {
                 $alias->name = 'Goreng Tepung';
-                $alias->price = 20000;
+                if ($alias->price === null) {
+                    $alias->price = 20000;
+                }
                 $alias->save();
             } elseif ($canonical) {
                 $canonical->name = 'Goreng Tepung';
-                $canonical->price = 20000;
+                if ($canonical->price === null) {
+                    $canonical->price = 20000;
+                }
                 $canonical->save();
             } else {
                 MenuVariant::create([
@@ -521,7 +649,9 @@ class MenuSeeder extends Seeder
             );
             if ($tanpa) {
                 $tanpa->name = 'Tanpa Tepung';
-                $tanpa->price = 18000;
+                if ($tanpa->price === null) {
+                    $tanpa->price = 18000;
+                }
                 $tanpa->save();
             } else {
                 MenuVariant::create([
