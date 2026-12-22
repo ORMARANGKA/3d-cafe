@@ -34,11 +34,11 @@ class AuthenticationTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'PasswordTest123!',
-        ])->assertRedirect(route('admin.menus.index'));
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($user);
 
-        $this->get(route('admin.menus.index'))
+        $this->get(route('admin.dashboard'))
             ->assertOk();
     }
 

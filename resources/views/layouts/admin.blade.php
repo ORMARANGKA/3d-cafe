@@ -26,6 +26,7 @@
             background: var(--off-white);
             color: var(--black);
             font-family: "Times New Roman", Times, serif;
+            overflow-x: hidden;
         }
 
         body, button, input, select, textarea {
@@ -45,6 +46,8 @@
             background: var(--black);
             color: var(--white);
             border-right: 2px solid var(--black);
+            display: flex;
+            flex-direction: column;
         }
 
         .brand {
@@ -80,7 +83,7 @@
         .nav-link.active {
             background: var(--yellow);
             color: var(--black);
-            border-left: 4px solid var(--black);
+            border-left: 4px solid var(--white);
         }
 
         .nav-link:hover,
@@ -104,29 +107,50 @@
             bottom: 14px;
         }
 
+        .sidebar-mobile-header { display: none; }
+
         .logout-button {
             width: 100%;
-            background: var(--black);
-            color: var(--white);
-            border: 2px solid var(--white);
-            padding: 7px 8px;
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--white);
+            color: #B91C1C;
+            border: 0;
+            padding: 8px 10px;
             cursor: pointer;
+            box-shadow: 5px 5px 0 #777777;
         }
 
         .logout-button:hover,
         .logout-button:focus-visible {
-            background: var(--yellow);
-            color: var(--black);
-            border-color: var(--yellow);
+            background: #FFFFFF;
+            color: #991B1B;
+            outline: none;
+        }
+
+        .logout-button:active {
+            transform: translate(5px, 5px);
+            box-shadow: 0 0 0 #777777;
+        }
+
+        .logout-button svg {
+            width: 18px;
+            height: 18px;
+            flex: 0 0 18px;
+            color: #B91C1C;
         }
 
         .mobile-header { display: none; }
 
         .main {
             margin-left: 210px;
-            width: auto !important;
+            width: auto;
             max-width: 1600px;
             padding: 22px 28px 32px;
+            min-width: 0;
         }
 
         .topbar {
@@ -181,6 +205,8 @@
 
         .button {
             background: var(--yellow);
+            color: var(--black);
+            border-color: var(--black);
         }
 
         .button:hover,
@@ -200,6 +226,13 @@
         .button-secondary:focus-visible {
             background: var(--yellow);
             color: var(--black);
+        }
+
+        .button:active,
+        .small-button:active,
+        .nav-link:active,
+        .menu-toggle:active {
+            transform: translateY(1px);
         }
 
         .button-danger,
@@ -267,7 +300,14 @@
         .error-box { background: #FFFFFF; color: #A21D1D; }
         .success-box { background: var(--yellow); color: var(--black); }
 
-        .table-wrap { overflow-x: auto; border: 1px solid var(--black); }
+        .table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
+            -webkit-overlap-scrolling: touch;
+            border: 1px solid var(--black);
+        }
 
         table {
             width: 100%;
@@ -300,13 +340,14 @@
 
         .menu-photo,
         .no-photo {
-            width: 52px;
-            height: 44px;
+            width: 56px;
+            height: 56px;
         }
 
         .menu-photo {
             border: 1px solid var(--black);
             object-fit: cover;
+            object-position: center;
         }
 
         .no-photo {
@@ -326,7 +367,7 @@
             font-weight: 700;
         }
 
-        .status-available { background: var(--yellow); }
+        .status-available { background: var(--yellow); color: var(--black); }
         .status-unavailable { background: #E8E8E8; }
 
         .actions {
@@ -357,9 +398,10 @@
         .checkbox-row label { margin: 0; }
 
         .current-photo {
-            width: 150px;
-            height: 110px;
+            width: 180px;
+            height: 180px;
             object-fit: cover;
+            object-position: center;
             border: 2px solid var(--black);
             display: block;
             margin-bottom: 8px;
@@ -371,8 +413,19 @@
 
         @media (max-width: 850px) {
             .sidebar { width: 190px; }
-            .main { margin-left: 190px; padding: 20px 18px 28px; }
+            .main { margin-left: 190px; padding: 20px 18px 28px; min-width: 0; }
             .filters { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (min-width: 761px) {
+            .sidebar-bottom {
+                position: absolute;
+                margin-top: 0;
+                left: 14px;
+                right: 14px;
+                bottom: 14px;
+                padding: 0;
+            }
         }
 
         @media (max-width: 760px) {
@@ -392,21 +445,64 @@
             .mobile-header strong { font-size: 18px; }
 
             .menu-toggle {
-                border: 2px solid var(--black);
+                min-height: 38px;
+                border: 1px solid var(--black);
                 background: var(--white);
                 color: var(--black);
-                padding: 6px 8px;
+                padding: 8px 10px;
                 cursor: pointer;
             }
 
             .sidebar {
-                width: min(280px, 84vw);
+                width: min(280px, 82vw);
+                height: 100dvh;
+                overflow-y: auto;
+                overscroll-behavior: contain;
                 transform: translateX(-105%);
                 transition: transform 180ms ease;
                 box-shadow: 6px 0 0 rgba(29,29,27,.28);
+                padding: 14px;
+            }
+
+            .sidebar-bottom {
+                position: static;
+                margin-top: auto;
+                left: auto;
+                right: auto;
+                bottom: auto;
+                padding-top: 24px;
+                padding-bottom: 8px;
             }
 
             .sidebar.is-open { transform: translateX(0); }
+
+            .sidebar-mobile-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                margin-bottom: 8px;
+            }
+
+            .sidebar > .brand { display: none; }
+
+            .sidebar-close {
+                width: 38px;
+                height: 38px;
+                flex: 0 0 38px;
+                border: 1px solid var(--white);
+                background: var(--black);
+                color: var(--white);
+                padding: 0;
+                font: inherit;
+                font-size: 22px;
+                line-height: 36px;
+                cursor: pointer;
+            }
+
+            .sidebar-mobile-header + .brand-subtitle {
+                margin-bottom: 12px;
+            }
 
             .sidebar-backdrop {
                 position: fixed;
@@ -420,6 +516,8 @@
             .main {
                 margin-left: 0;
                 padding: 18px 14px 26px;
+                width: 100%;
+                min-width: 0;
             }
 
             .topbar {
@@ -449,6 +547,21 @@
             .actions {
                 flex-wrap: wrap;
             }
+
+            .table-wrap {
+                width: 100%;
+                max-width: calc(100vw - 28px);
+            }
+
+            .form-actions {
+                align-items: stretch;
+                flex-wrap: wrap;
+            }
+
+            .form-actions .button,
+            .form-actions .button-secondary {
+                flex: 1 1 140px;
+            }
         }
     </style>
 </head>
@@ -460,10 +573,18 @@
     </header>
 
     <aside class="sidebar" id="admin-sidebar">
+        <div class="sidebar-mobile-header">
+            <div class="brand">3D CAFE</div>
+            <button type="button" class="sidebar-close" aria-label="Tutup navigasi">&times;</button>
+        </div>
         <div class="brand">3D CAFE</div>
         <div class="brand-subtitle">Management Dashboard</div>
 
         <div class="nav-label">Menu Utama</div>
+        <a href="{{ route('admin.dashboard') }}"
+           class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+            Dashboard
+        </a>
         <a href="{{ route('admin.menus.index') }}"
            class="nav-link {{ request()->routeIs('admin.menus.*') ? 'active' : '' }}">
             Manajemen Menu
@@ -480,7 +601,14 @@
         <div class="sidebar-bottom">
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button class="logout-button" type="submit">Keluar dari Dashboard</button>
+                <button class="logout-button" type="submit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M10 17l5-5-5-5"></path>
+                        <path d="M15 12H3"></path>
+                        <path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"></path>
+                    </svg>
+                    <span>Keluar dari Dashboard</span>
+                </button>
             </form>
         </div>
     </aside>
@@ -509,6 +637,7 @@
     const sidebar = document.getElementById('admin-sidebar');
     const sidebarBackdrop = document.querySelector('.sidebar-backdrop');
     const menuToggle = document.querySelector('.menu-toggle');
+    const sidebarClose = document.querySelector('.sidebar-close');
 
     function closeSidebar() {
         sidebar.classList.remove('is-open');
@@ -523,6 +652,10 @@
     });
 
     sidebarBackdrop?.addEventListener('click', closeSidebar);
+    sidebarClose?.addEventListener('click', closeSidebar);
+    sidebar?.querySelectorAll('a.nav-link').forEach(link => {
+        link.addEventListener('click', closeSidebar);
+    });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') closeSidebar();
     });

@@ -23,11 +23,11 @@
             max-width: 380px;
             padding: 24px;
             background: #FFFFFF;
-            border: 1px solid #1D1D1B;
+            border: 1px solid #CBD5E1;
         }
 
         h1 { margin: 0 0 4px; font-size: 26px; }
-        .subtitle { margin: 0 0 20px; color: #777777; }
+        .subtitle { margin: 0 0 20px; color: #475569; }
 
         label {
             display: block;
@@ -39,7 +39,7 @@
             width: 100%;
             min-height: 40px;
             padding: 8px 10px;
-            border: 1px solid #1D1D1B;
+            border: 1px solid #94A3B8;
             background: #FFFFFF;
             font-size: 15px;
         }

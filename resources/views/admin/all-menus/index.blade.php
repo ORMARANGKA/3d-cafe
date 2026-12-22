@@ -164,6 +164,35 @@
             .menu-detail-section { grid-template-columns: 110px 1fr; }
         }
 
+        @media (max-width: 760px) {
+            .category-board {
+                max-width: calc(100vw - 28px);
+            }
+
+            .category-columns {
+                display: grid;
+                width: 100%;
+                min-width: 0;
+                gap: 10px;
+            }
+
+            .category-column {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .menu-detail-modal {
+                align-items: flex-end;
+                padding: 14px;
+            }
+
+            .menu-detail-dialog {
+                width: 100%;
+                max-height: calc(100vh - 28px);
+                padding: 16px;
+            }
+        }
+
         @media (max-width: 850px) and (min-width: 601px) {
             body.all-menus-page .main { width: auto; }
         }

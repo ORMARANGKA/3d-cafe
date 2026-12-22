@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\SquareMenuPhoto;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +40,7 @@ class StoreMenuRequest extends FormRequest
             ],
             'description' => ['nullable', 'string'],
             'price' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
-            'photo' => ['nullable', 'image', 'max:2048'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192', new SquareMenuPhoto()],
             'is_available' => ['required', 'boolean'],
         ];
     }
@@ -53,8 +54,9 @@ class StoreMenuRequest extends FormRequest
             'name.unique' => 'Nama menu sudah digunakan dalam kategori ini.',
             'price.numeric' => 'Harga harus berupa angka.',
             'price.min' => 'Harga tidak boleh negatif.',
-            'photo.image' => 'File foto harus berupa gambar.',
-            'photo.max' => 'Ukuran foto maksimal 2 MB.',
+            'photo.file' => 'Foto harus berupa file.',
+            'photo.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WebP.',
+            'photo.max' => 'Ukuran foto maksimal 8 MB.',
         ];
     }
 }

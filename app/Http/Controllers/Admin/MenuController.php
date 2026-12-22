@@ -7,10 +7,10 @@ use App\Http\Requests\StoreMenuRequest;
 use App\Http\Requests\UpdateMenuRequest;
 use App\Models\Menu;
 use App\Models\MenuCategory;
+use App\Support\MenuPhoto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -152,12 +152,23 @@ class MenuController extends Controller
     public function store(StoreMenuRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $storedPhoto = null;
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('menus', 'public');
+            $storedPhoto = $data['photo'];
+            MenuPhoto::optimize($data['photo']);
         }
 
-        Menu::create($data);
+        try {
+            Menu::create($data);
+        } catch (\Throwable $exception) {
+            if ($storedPhoto) {
+                MenuPhoto::deleteVariants($storedPhoto);
+            }
+
+            throw $exception;
+        }
 
         return redirect()
             ->route('admin.menus.index')
@@ -180,12 +191,24 @@ class MenuController extends Controller
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('menus', 'public');
+            $newPhoto = $data['photo'];
+            MenuPhoto::optimize($newPhoto);
+        } else {
+            $newPhoto = null;
         }
 
-        $menu->update($data);
+        try {
+            $menu->update($data);
+        } catch (\Throwable $exception) {
+            if ($newPhoto) {
+                MenuPhoto::deleteVariants($newPhoto);
+            }
 
-        if (isset($data['photo']) && $oldPhoto) {
-            Storage::disk('public')->delete($oldPhoto);
+            throw $exception;
+        }
+
+        if ($newPhoto && $oldPhoto) {
+            MenuPhoto::deleteVariants($oldPhoto);
         }
 
         return redirect()
@@ -200,7 +223,7 @@ class MenuController extends Controller
         $menu->delete();
 
         if ($photo) {
-            Storage::disk('public')->delete($photo);
+            MenuPhoto::deleteVariants($photo);
         }
 
         return redirect()

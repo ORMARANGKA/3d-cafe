@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MenuCategory;
+use App\Support\MenuPhoto;
 use Illuminate\View\View;
 
 class AllMenuController extends Controller
@@ -27,7 +28,7 @@ class AllMenuController extends Controller
                 'description' => $menu->description,
                 'price' => $menu->price,
                 'photo' => $menu->photo,
-                'photo_url' => $menu->photo ? asset('storage/'.$menu->photo) : null,
+                'photo_url' => MenuPhoto::optimizedUrl($menu->photo),
                 'is_available' => (bool) $menu->is_available,
                 'variants' => $menu->variants->map(fn ($variant) => [
                     'name' => $variant->name,
