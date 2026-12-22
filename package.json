@@ -6,29 +6,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "next:dev": "next dev",
-    "next:build": "next build",
-    "next:start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "build": "vite build"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/vite": "^4.0.0",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
     "concurrently": "^10.0.3",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
     "laravel-vite-plugin": "^3.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5",
     "vite": "^8.0.0"
   },
   "optionalDependencies": {

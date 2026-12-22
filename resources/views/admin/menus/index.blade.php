@@ -17,7 +17,7 @@
                 <label for="q">Cari Menu</label>
                 <input type="search" id="q" name="q"
                        value="{{ request('q') }}"
-                       placeholder="Nama atau deskripsi menu">
+                       placeholder="Cari menu, kategori, varian, atau ketik sebagian kata...">
             </div>
 
             <div class="field">

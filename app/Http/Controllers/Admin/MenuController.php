@@ -9,23 +9,19 @@ use App\Models\Menu;
 use App\Models\MenuCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class MenuController extends Controller
 {
     public function index(Request $request): View
     {
-        $menus = Menu::with('category')
-            ->withCount('variants')
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $keyword = $request->string('q')->trim()->toString();
+        $keyword = trim($request->string('q')->toString());
 
-                $query->where(function ($subQuery) use ($keyword) {
-                    $subQuery->where('name', 'like', "%{$keyword}%")
-                        ->orWhere('description', 'like', "%{$keyword}%");
-                });
-            })
+        $query = Menu::with(['category', 'variants'])
+            ->withCount('variants')
             ->when($request->filled('category_id'), function ($query) use ($request) {
                 $query->where('category_id', $request->input('category_id'));
             })
@@ -37,14 +33,113 @@ class MenuController extends Controller
                         $request->input('availability') === 'available'
                     );
                 }
-            )
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
+            );
+
+        if ($keyword !== '') {
+            $results = $query->get()
+                ->map(function ($menu) use ($keyword) {
+                    $fields = [
+                        $menu->name,
+                        $menu->description,
+                        $menu->category?->name,
+                        ...$menu->variants->pluck('name')->all(),
+                    ];
+
+                    $menu->search_score = $this->calculateSearchScore(
+                        $keyword,
+                        $fields
+                    );
+
+                    return $menu;
+                })
+                ->filter(fn ($menu) => $menu->search_score !== null)
+                ->sort(function ($a, $b) {
+                    return ($a->search_score <=> $b->search_score)
+                        ?: strcasecmp($a->name, $b->name);
+                })
+                ->values();
+
+            $perPage = 10;
+            $currentPage = LengthAwarePaginator::resolveCurrentPage();
+
+            $menus = new LengthAwarePaginator(
+                $results->forPage($currentPage, $perPage)->values(),
+                $results->count(),
+                $perPage,
+                $currentPage,
+                [
+                    'path' => LengthAwarePaginator::resolveCurrentPath(),
+                    'query' => $request->query(),
+                ]
+            );
+        } else {
+            $menus = $query
+                ->orderBy('name')
+                ->paginate(10)
+                ->withQueryString();
+        }
 
         $categories = MenuCategory::orderBy('name')->get();
 
         return view('admin.menus.index', compact('menus', 'categories'));
+    }
+
+    private function calculateSearchScore(string $keyword, array $fields): ?int
+    {
+        $queryWords = preg_split(
+            '/\s+/',
+            Str::ascii(Str::lower($keyword)),
+            -1,
+            PREG_SPLIT_NO_EMPTY
+        );
+
+        $searchWords = collect($fields)
+            ->filter()
+            ->flatMap(function ($field) {
+                return preg_split(
+                    '/\s+/',
+                    Str::ascii(Str::lower($field)),
+                    -1,
+                    PREG_SPLIT_NO_EMPTY
+                );
+            })
+            ->unique()
+            ->values();
+
+        $totalScore = 0;
+
+        foreach ($queryWords as $queryWord) {
+            $bestScore = null;
+
+            foreach ($searchWords as $searchWord) {
+                if (str_contains($searchWord, $queryWord)) {
+                    $bestScore = 0;
+                    break;
+                }
+
+                if (strlen($queryWord) < 2) {
+                    continue;
+                }
+
+                $distance = levenshtein($queryWord, $searchWord);
+
+                $maxDistance = strlen($queryWord) <= 5 ? 1 : 2;
+
+                if ($distance <= $maxDistance) {
+                    $bestScore = $bestScore === null
+                        ? $distance
+                        : min($bestScore, $distance);
+                }
+            }
+
+            if ($bestScore === null) {
+                return null;
+            }
+
+            $totalScore += $bestScore;
+        }
+
+        return $totalScore;
     }
 
     public function create(): View
